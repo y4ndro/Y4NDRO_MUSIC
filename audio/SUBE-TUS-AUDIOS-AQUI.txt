@@ -1,5 +1,0 @@
-Sube aquí tus trabajos musicales en MP3 (recomendado), WAV, OGG o M4A.
-Ejemplo: 01 - Mi primer beat.mp3
-El título del archivo se mostrará en la web.
-Vercel actualizará el reproductor automáticamente al publicar los cambios.
-Solo sube música que tengas derecho a compartir públicamente.

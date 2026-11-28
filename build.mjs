@@ -1,6 +1,7 @@
-import { rm, mkdir, cp, readdir, writeFile } from 'node:fs/promises';
+import { rm, mkdir, cp, readdir, writeFile,} from 'node:fs/promises';
 import { existsSync } from 'node:fs';
 import { extname, basename } from 'node:path';
+import { createHash } from 'node:crypto';
 
 await rm('dist', { recursive: true, force: true });
 await mkdir('dist/assets', { recursive: true });
@@ -10,10 +11,8 @@ for (const file of ['index.html', 'style.css', 'script.js']) {
   await cp(file, 'dist/' + file);
 }
 
-for (const folder of ['assets', 'audio']) {
-  if (existsSync(folder)) {
-    await cp(folder, 'dist/' + folder, { recursive: true });
-  }
+if (existsSync('assets')) {
+  await cp('assets', 'dist/assets', { recursive: true });
 }
 
 for (const file of ['studio.jpg', 'precios.pdf']) {
@@ -22,14 +21,35 @@ for (const file of ['studio.jpg', 'precios.pdf']) {
   }
 }
 
-const formats = ['.mp3', '.wav', '.ogg', '.m4a'];
+const formats = ['.mp3', '.wav', '.ogg', '.m4a', '.aac', '.flac'];
+const tracks = [];
+const seen = new Set();
 
-const tracks = (await readdir('dist/audio'))
-  .filter(file => formats.includes(extname(file).toLowerCase()))
-  .map(file => ({
-    title: basename(file, extname(file)),
-    src: 'audio/' + encodeURIComponent(file)
-  }));
+for (const folder of ['audio', '.']) {
+  if (!existsSync(folder)) continue;
+
+  for (const file of await readdir(folder, { withFileTypes: true })) {
+    const name = file.name;
+    const extension = extname(name).toLowerCase();
+
+    if (!file.isFile() || !formats.includes(extension) || seen.has(name)) continue;
+
+    seen.add(name);
+
+    const safeName = createHash('sha256')
+      .update(name)
+      .digest('hex')
+      .slice(0, 24) + extension;
+
+    await cp(folder + '/' + name, 'dist/audio/' + safeName);
+
+    tracks.push({
+      title: basename(name, extname(name)),
+      filename: name,
+      src: 'audio/' + safeName
+    });
+  }
+}
 
 await writeFile(
   'dist/tracks.js',
